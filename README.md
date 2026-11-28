@@ -49,8 +49,8 @@ python ingest.py --scrape-dir scraped_data/example.com
 
 `scraper.py` writes `pages.csv`, `pdfs.csv`, and `manifest.json` under
 `scraped_data/<domain>/` so you can inspect what was found before ingesting. It
-respects `robots.txt`, rate-limits requests, and only downloads files whose
-`Content-Type` confirms they're actually PDFs.
+respects `robots.txt`, rate-limits requests, and only saves downloads whose
+contents are actually PDFs.
 
 Then in the Streamlit sidebar, click **Load local knowledge base** to merge everything
 under `data/` into the chat session (ad-hoc PDF upload still works alongside it).

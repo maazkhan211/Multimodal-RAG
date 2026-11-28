@@ -81,11 +81,8 @@ def embed(texts: list[str], batch_size: int = 16) -> list[list[float]]:
 
 def caption_image(image_path: str | Path) -> str:
     """Ask the local vision model to describe a figure/image for retrieval."""
-    prompt = (
-        "Describe this technical document figure for retrieval. Include title, chart type, "
-        "labels, legend, important values, trends, comparisons, and any caveats. "
-        "Do not invent unreadable values."
-    )
+    # Keep this short: moondream returns an empty reply to long, multi-part instructions.
+    prompt = "Describe this image."
     try:
         response = _client.chat(
             model=VISION_MODEL,

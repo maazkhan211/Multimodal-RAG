@@ -50,6 +50,12 @@ def knowledge_base_cache_key(data_dir: Path = DATA_DIR) -> str:
     return hashlib.sha256(repr(stamps).encode()).hexdigest()
 
 
+def merge_records(current: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Append records not already loaded. Record ids repeat across documents, so match on both ids."""
+    existing = {(record["document_id"], record["id"]) for record in current}
+    return current + [record for record in new if (record["document_id"], record["id"]) not in existing]
+
+
 def evidence_location(item: dict[str, Any]) -> str:
     if item.get("page"):
         return f"page {item['page']}"
@@ -71,8 +77,7 @@ def main() -> None:
         if st.button("Load local knowledge base", use_container_width=True):
             try:
                 base_records = load_all_indexes(knowledge_base_cache_key())
-                existing_ids = {record["id"] for record in st.session_state.records}
-                st.session_state.records.extend(record for record in base_records if record["id"] not in existing_ids)
+                st.session_state.records = merge_records(st.session_state.records, base_records)
                 st.success(f"Loaded {len(base_records)} items from data/.")
             except Exception as error:
                 st.error(local_models.user_facing_error(error))
@@ -82,9 +87,8 @@ def main() -> None:
             try:
                 with st.spinner("Extracting text, tables, and figures; captioning figures; creating embeddings…"):
                     doc_id, indexed = index_upload(uploaded)
-                existing_ids = {record["id"] for record in st.session_state.records}
-                st.session_state.records.extend(
-                    {**record, "document_id": doc_id} for record in indexed if record["id"] not in existing_ids
+                st.session_state.records = merge_records(
+                    st.session_state.records, [{**record, "document_id": doc_id} for record in indexed]
                 )
                 st.success(f"Indexed {len(indexed)} items.")
             except Exception as error:

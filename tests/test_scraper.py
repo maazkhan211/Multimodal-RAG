@@ -83,6 +83,26 @@ class RobotsTests(unittest.TestCase):
         self.assertTrue(robots.can_fetch(scraper.DEFAULT_USER_AGENT, "https://airloop.ai/anything"))
 
 
+class DownloadPdfTests(unittest.TestCase):
+    def download(self, body, content_type):
+        response = MagicMock(status_code=200, headers={"Content-Type": content_type})
+        response.iter_content.return_value = [body]
+        session = MagicMock()
+        session.get.return_value = response
+        with tempfile.TemporaryDirectory() as tmp:
+            return scraper.download_pdf(session, "https://airloop.ai/a.pdf", "https://airloop.ai/", Path(tmp), 5.0, 1000)
+
+    def test_html_at_pdf_url_is_rejected(self):
+        for content_type in ("text/html", "application/pdf"):
+            record = self.download(b"<html>Not found</html>", content_type)
+            self.assertEqual(record.download_status, "not_a_pdf")
+            self.assertEqual(record.local_path, "")
+
+    def test_real_pdf_is_saved_even_with_generic_content_type(self):
+        record = self.download(b"%PDF-1.7 body", "application/octet-stream")
+        self.assertEqual(record.download_status, "ok")
+
+
 class CrawlSiteCapTests(unittest.TestCase):
     def test_crawl_stops_at_max_pages(self):
         def fake_get(url, timeout=None, stream=None):

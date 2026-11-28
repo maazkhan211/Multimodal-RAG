@@ -41,6 +41,13 @@ class RetrievalAndAnswerTests(unittest.TestCase):
         error = local_models.OllamaModelMissingError("pull moondream first")
         self.assertIn("pull moondream", local_models.user_facing_error(error))
 
+    def test_merge_keeps_same_id_from_different_documents(self):
+        first = [{"id": "text-1-0", "document_id": "a"}]
+        second = [{"id": "text-1-0", "document_id": "b"}]
+        merged = app.merge_records(first, second)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(app.merge_records(merged, second), merged)
+
     def test_evidence_location_prefers_page_then_url(self):
         self.assertEqual(app.evidence_location({"page": 3}), "page 3")
         self.assertEqual(app.evidence_location({"page": None, "url": "https://example.com/about"}), "https://example.com/about")

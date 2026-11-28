@@ -158,14 +158,14 @@ def download_pdf(session: requests.Session, pdf_url: str, source_page_url: str, 
     content_type = response.headers.get("Content-Type", "")
     if response.status_code >= 400:
         return PdfRecord(pdf_id, pdf_url, source_page_url, filename, "", 0, content_type, f"http_{response.status_code}", now_iso())
-    if "application/pdf" not in content_type.lower() and not pdf_url.lower().endswith(".pdf"):
-        return PdfRecord(pdf_id, pdf_url, source_page_url, filename, "", 0, content_type, "invalid_content_type", now_iso())
-
     data = bytearray()
     for chunk in response.iter_content(chunk_size=65536):
         data.extend(chunk)
         if len(data) > max_bytes:
             return PdfRecord(pdf_id, pdf_url, source_page_url, filename, "", len(data), content_type, "too_large", now_iso())
+    # Check the bytes, not the URL or headers: error pages are often served at .pdf addresses.
+    if b"%PDF-" not in data[:1024]:
+        return PdfRecord(pdf_id, pdf_url, source_page_url, filename, "", len(data), content_type, "not_a_pdf", now_iso())
     dest_path.write_bytes(data)
     digest = hashlib.sha256(bytes(data)).hexdigest()
     return PdfRecord(pdf_id, pdf_url, source_page_url, filename, str(dest_path), len(data), content_type, "ok", now_iso(), digest)
